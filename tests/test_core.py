@@ -399,3 +399,39 @@ def test_market_sentiment_indicator_percentile_and_exclusions():
     assert eur.regime == "NEUTRAL"
 
 
+def test_supervised_trader_head_roundtrip_and_cv(tmp_path) -> None:
+    from embedding_prop.supervised import SupervisedTraderHead
+
+    rng = np.random.default_rng(7)
+    n = 40
+    F_imp = rng.normal(0.0, 1.0, size=(n, 15)).astype(np.float32)
+    F_sent = rng.normal(0.0, 1.0, size=(n, 4)).astype(np.float32)
+
+    y_imp = np.clip(50.0 + 18.0 * F_imp[:, 0] - 12.0 * F_imp[:, 8], 0.0, 100.0).astype(np.float32)
+    y_sent = np.clip(0.55 * F_sent[:, 0], -1.0, 1.0).astype(np.float32)
+    y_rel = (y_imp >= 35.0).astype(np.float32)
+
+    head = SupervisedTraderHead(imp_l2=0.5, sent_l2=0.05, rel_l2=0.5)
+    oof = head.cross_validate(F_imp, F_sent, y_imp, y_sent, y_rel, n_folds=5, seed=42)
+    assert len(oof) == n
+    oof_imp = np.array([p.importance_score for p in oof], dtype=np.float32)
+    oof_sent = np.array([p.sentiment_score for p in oof], dtype=np.float32)
+    assert float(np.mean(np.abs(oof_imp - y_imp))) < 6.0
+    assert float(np.mean(np.abs(oof_sent - y_sent))) < 0.2
+
+    head.fit(F_imp, F_sent, y_imp, y_sent, y_rel)
+    out_file = tmp_path / "supervised_head.npz"
+    head.save(out_file)
+    reloaded = SupervisedTraderHead.load(out_file)
+
+    preds_orig = head.predict_batch(F_imp[:5], F_sent[:5])
+    preds_load = reloaded.predict_batch(F_imp[:5], F_sent[:5])
+    assert len(preds_orig) == len(preds_load) == 5
+    for a, b in zip(preds_orig, preds_load):
+        assert abs(a.importance_score - b.importance_score) < 1e-4
+        assert abs(a.sentiment_score - b.sentiment_score) < 1e-4
+        assert abs(a.relevance_prob - b.relevance_prob) < 1e-4
+        assert a.is_relevant == b.is_relevant
+
+
+

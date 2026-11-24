@@ -137,7 +137,9 @@ class TraderAnalyzer:
         self.router = router or SemanticRouter(
             self.embedder, threshold=self.settings.noise_gate_threshold
         )
-        self.scorer = scorer or VectorScorer(self.router)
+        self.scorer = scorer or VectorScorer(
+            self.router, supervised_head_path=self.settings.supervised_head_path
+        )
         self._client = httpx.Client(
             base_url=self.settings.ollama_base_url,
             timeout=self.settings.http_timeout_seconds,

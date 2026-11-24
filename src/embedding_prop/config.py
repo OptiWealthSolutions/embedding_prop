@@ -1,6 +1,11 @@
 """Configuration settings and domain constants for embedding_prop V2."""
 
+from pathlib import Path
 from pydantic import BaseModel, Field
+
+DEFAULT_SUPERVISED_HEAD_PATH = str(
+    Path(__file__).resolve().parents[2] / "models" / "supervised_trader_v1.npz"
+)
 
 MONETARY_ZONES: tuple[str, ...] = (
     "USD",
@@ -170,6 +175,8 @@ class Settings(BaseModel):
         default="/Users/leolombardini/Projets/Research Platform/research.db"
     )
     noise_gate_threshold: float = Field(default=38.0, ge=0.0, le=100.0)
+    supervised_head_path: str | None = Field(default=DEFAULT_SUPERVISED_HEAD_PATH)
+    use_llm_by_default: bool = Field(default=False)
     top_k_llm: int | None = Field(default=None, ge=1)
     llm_importance_threshold: float = Field(default=62.0, ge=0.0, le=100.0)
     top_k_papers_llm: int | None = Field(default=None, ge=1)

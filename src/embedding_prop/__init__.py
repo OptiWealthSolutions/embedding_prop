@@ -56,6 +56,11 @@ from .sentiment import (
     ZoneIndicator,
     compute_market_sentiment_indicator,
 )
+from .supervised import (
+    SupervisedPrediction,
+    SupervisedTraderHead,
+    build_semantic_features,
+)
 
 __all__ = [
     "AssetImpact",
@@ -77,6 +82,8 @@ __all__ = [
     "SentimentRecord",
     "Settings",
     "StrategyMatch",
+    "SupervisedPrediction",
+    "SupervisedTraderHead",
     "TextChunk",
     "TraderAnalyzer",
     "VectorScoreResult",
@@ -84,6 +91,7 @@ __all__ = [
     "ZoneIndicator",
     "aggregate_market_sentiment",
     "build_identity_text",
+    "build_semantic_features",
     "build_v1_vs_v2_comparison",
     "chunk_document",
     "classify_doc_kind",

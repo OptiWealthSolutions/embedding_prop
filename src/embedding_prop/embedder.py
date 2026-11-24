@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from pathlib import Path
 import re
 import httpx
 import numpy as np
 
-from .config import MONETARY_ZONES, SOURCE_TIERS, Settings
+from .config import DEFAULT_SUPERVISED_HEAD_PATH, MONETARY_ZONES, SOURCE_TIERS, Settings
 from .schemas import ContentDepth, Direction
 
 
@@ -273,10 +274,22 @@ class SemanticRouter:
 
 
 class VectorScorer:
-    """Fast 100% vector-space scoring for importance, sentiment, themes, and zones."""
+    """Fast 100% vector-space scoring (supervised dual-projection Ridge when available)."""
 
-    def __init__(self, router: SemanticRouter) -> None:
+    def __init__(
+        self,
+        router: SemanticRouter,
+        supervised_head_path: str | Path | None = DEFAULT_SUPERVISED_HEAD_PATH,
+    ) -> None:
         self.router = router
+        self.supervised_head = None
+        if supervised_head_path and Path(supervised_head_path).exists():
+            try:
+                from .supervised import SupervisedTraderHead
+
+                self.supervised_head = SupervisedTraderHead.load(supervised_head_path)
+            except Exception:
+                self.supervised_head = None
 
     def score(
         self,
@@ -288,6 +301,25 @@ class VectorScorer:
         """Score a document purely from its embedding vector and lightweight cues."""
         vec = l2_normalize(doc_vec)[0]
         route = self.router.route(vec)
+
+        if self.supervised_head is not None:
+            from .supervised import build_semantic_features
+
+            f_imp, f_sent = build_semantic_features(
+                self.router, vec.reshape(1, -1), [source], [content_depth]
+            )
+            if f_imp.shape[1] == self.supervised_head.importance_head.weights.shape[0]:
+                pred = self.supervised_head.predict_one(f_imp[0], f_sent[0])
+                is_rel = route.is_financial_relevant and pred.is_relevant
+                return VectorScoreResult(
+                    semantic_relevance_score=route.semantic_relevance_score,
+                    is_financial_relevant=is_rel,
+                    vector_importance_score=pred.importance_score if is_rel else round(route.semantic_relevance_score * 0.35, 1),
+                    vector_sentiment_score=pred.sentiment_score if is_rel else 0.0,
+                    vector_sentiment_label=pred.sentiment_label if is_rel else "neutral",
+                    themes=route.themes,
+                    monetary_zones=detect_monetary_zones(text),
+                )
 
         impact_margin = float((self.router.high_impact_vec @ vec) - (self.router.routine_vec @ vec))
         sent_margin = float((self.router.bullish_vec @ vec) - (self.router.bearish_vec @ vec))
