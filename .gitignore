@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local workspace artifacts & index data
+.DS_Store
+outputs/
+data/
+
