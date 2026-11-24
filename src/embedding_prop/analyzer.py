@@ -355,8 +355,9 @@ class TraderAnalyzer:
         docs: list[DocumentInput],
         selective_llm: bool = True,
         max_llm_calls: int | None = None,
+        use_llm: bool | None = None,
     ) -> list[DocumentAnalysis]:
-        """Vector-score 100% of docs, then enrich ALL docs >= threshold with LFM3 (optional cap)."""
+        """Vector-score 100% of docs, and optionally enrich with LFM3 when `use_llm` is enabled."""
         if not docs:
             return []
 
@@ -370,8 +371,12 @@ class TraderAnalyzer:
             vs = self.scorer.score(vec, text, doc.source, doc.content_depth)
             scored_items.append((idx, doc, vs))
 
-        # Select all relevant documents scoring >= llm_importance_threshold (with optional cap).
-        if selective_llm:
+        effective_use_llm = (
+            self.settings.use_llm_by_default if use_llm is None else use_llm
+        )
+        if not effective_use_llm or max_llm_calls == 0:
+            llm_indices: set[int] = set()
+        elif selective_llm:
             candidates = [
                 (idx, vs.vector_importance_score)
                 for idx, _, vs in scored_items

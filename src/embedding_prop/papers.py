@@ -360,8 +360,9 @@ class QuantPaperEngine:
         papers: list[DocumentInput],
         selective_llm: bool = True,
         max_llm_calls: int | None = None,
+        use_llm: bool | None = None,
     ) -> list[PaperClassification]:
-        """Classify 100% of papers via vectors and enrich papers >= threshold with LFM3."""
+        """Classify 100% of papers via vectors, optionally enriching with LFM3 when `use_llm` is enabled."""
         if not papers:
             return []
 
@@ -375,7 +376,12 @@ class QuantPaperEngine:
             for idx, (doc, txt, vec) in enumerate(zip(papers, texts, vecs))
         ]
 
-        if selective_llm:
+        effective_use_llm = (
+            self.settings.use_llm_by_default if use_llm is None else use_llm
+        )
+        if not effective_use_llm or max_llm_calls == 0:
+            llm_indices: set[int] = set()
+        elif selective_llm:
             candidates = [
                 (idx, info["trading_applicability_score"])
                 for idx, _, info in classified
