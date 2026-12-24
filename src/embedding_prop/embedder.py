@@ -61,7 +61,12 @@ class OllamaEmbedder:
             batch = [t if t.strip() else "empty" for t in texts[i : i + batch_size]]
             resp = self._client.post(
                 "/api/embed",
-                json={"model": self.settings.embed_model, "input": batch},
+                json={
+                    "model": self.settings.embed_model,
+                    "input": batch,
+                    "keep_alive": self.settings.embed_keep_alive,
+                    "options": {"num_ctx": self.settings.embed_num_ctx},
+                },
             )
             resp.raise_for_status()
             payload = resp.json()

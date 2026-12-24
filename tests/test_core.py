@@ -434,4 +434,30 @@ def test_supervised_trader_head_roundtrip_and_cv(tmp_path) -> None:
         assert a.is_relevant == b.is_relevant
 
 
+def test_ollama_embedder_limits_context_and_keep_alive(monkeypatch) -> None:
+    from embedding_prop.config import Settings
+    from embedding_prop.embedder import OllamaEmbedder
+
+    captured: dict = {}
+
+    class DummyResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {"embeddings": [[3.0, 4.0]]}
+
+    embedder = OllamaEmbedder(Settings(embed_dim=64))
+    monkeypatch.setattr(
+        embedder._client,
+        "post",
+        lambda path, json=None: captured.update({"path": path, "json": json}) or DummyResp(),
+    )
+    out = embedder.embed(["test"])
+    assert out.shape == (1, 2)
+    assert captured["path"] == "/api/embed"
+    assert captured["json"]["keep_alive"] == "60s"
+    assert captured["json"]["options"] == {"num_ctx": 2048}
+
+
 

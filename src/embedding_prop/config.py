@@ -170,6 +170,8 @@ class Settings(BaseModel):
     ollama_base_url: str = Field(default="http://127.0.0.1:11434")
     embed_model: str = Field(default="qwen3-embedding:0.6b")
     embed_dim: int = Field(default=256, ge=64, le=4096)
+    embed_num_ctx: int = Field(default=2048, ge=256, le=32768)
+    embed_keep_alive: str = Field(default="60s")
     llm_model: str = Field(default="lfm3:latest")
     research_db_path: str = Field(
         default="/Users/leolombardini/Projets/Research Platform/research.db"
