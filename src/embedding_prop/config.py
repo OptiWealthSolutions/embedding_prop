@@ -1,5 +1,6 @@
 """Configuration settings and domain constants for embedding_prop V2."""
 
+import os
 from pathlib import Path
 from pydantic import BaseModel, Field
 
@@ -174,7 +175,7 @@ class Settings(BaseModel):
     embed_keep_alive: str = Field(default="60s")
     llm_model: str = Field(default="lfm3:latest")
     research_db_path: str = Field(
-        default="/Users/leolombardini/Projets/Research Platform/research.db"
+        default_factory=lambda: os.getenv("RESEARCH_DB_PATH", "research.db")
     )
     noise_gate_threshold: float = Field(default=38.0, ge=0.0, le=100.0)
     supervised_head_path: str | None = Field(default=DEFAULT_SUPERVISED_HEAD_PATH)

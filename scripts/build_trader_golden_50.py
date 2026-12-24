@@ -8,11 +8,12 @@ and `trader_rationale`), then saved to `datasets/trader_golden_50.json`.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 
-DEFAULT_DB = "/Users/leolombardini/Projets/Research Platform/research.db"
+DEFAULT_DB = os.getenv("RESEARCH_DB_PATH", "research.db")
 OUT_PATH = Path(__file__).resolve().parents[1] / "datasets" / "trader_golden_50.json"
 
 # Explicit macro-economic trader & investor annotations keyed by exact paper UUID.
